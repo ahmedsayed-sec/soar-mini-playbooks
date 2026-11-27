@@ -1,0 +1,9 @@
+{
+  "id": "ALERT-1042",
+  "type": "brute_force",
+  "rule": "Brute force: 40 failed logons in 10 minutes",
+  "severity": "high",
+  "src_ip": "203.0.113.45",
+  "dest_host": "VPN-GW01",
+  "summary": "40 failed VPN logons against 3 accounts from a single external IP"
+}

@@ -1,0 +1,34 @@
+{
+  "playbooks": [
+    {
+      "name": "malicious-ip-response",
+      "description": "Brute force or C2 traffic from an external IP: enrich, ticket, notify, block after analyst approval.",
+      "trigger_type": "brute_force",
+      "steps": [
+        {"name": "Enrich source IP", "action": "enrich_ip", "params": {"ip": "{{ alert.src_ip }}"}},
+        {"name": "Open ticket", "action": "open_ticket", "params": {
+          "title": "{{ alert.rule }} from {{ alert.src_ip }} against {{ alert.dest_host }}",
+          "severity": "{{ alert.severity }}",
+          "description": "Alert {{ alert.id }}: {{ alert.summary }}. Known bad IP: {{ enrichment.known_bad }}."}},
+        {"name": "Notify SOC channel", "action": "notify", "params": {
+          "message": "[{{ alert.severity }}] {{ alert.rule }}: {{ alert.src_ip }} -> {{ alert.dest_host }} (ticket {{ ticket_id }})"}},
+        {"name": "Analyst approval to block", "action": "require_approval", "params": {"prompt": "Block {{ alert.src_ip }} on the perimeter firewall?"},
+         "when": {"field": "alert.severity", "in": ["high", "critical"]}},
+        {"name": "Block IP (mock firewall)", "action": "block_ip", "params": {"ip": "{{ alert.src_ip }}", "reason": "{{ alert.rule }} ({{ ticket_id }})", "ttl_hours": 24},
+         "when": {"field": "alert.severity", "in": ["high", "critical"]}}
+      ]
+    },
+    {
+      "name": "phishing-report-response",
+      "description": "User reported phishing: open a ticket and notify. Purge and blocking stay with the analyst.",
+      "trigger_type": "phishing_report",
+      "steps": [
+        {"name": "Open ticket", "action": "open_ticket", "params": {
+          "title": "Reported phishing from {{ alert.sender }}",
+          "severity": "medium",
+          "description": "Reported by {{ alert.reporter }}. Subject: {{ alert.subject }}"}},
+        {"name": "Notify SOC channel", "action": "notify", "params": {"message": "Phishing report {{ ticket_id }}: {{ alert.subject }} from {{ alert.sender }}"}}
+      ]
+    }
+  ]
+}
